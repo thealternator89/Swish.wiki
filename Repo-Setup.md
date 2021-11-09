@@ -1,3 +1,5 @@
+> This page is only relevant if you want to **work on** or **build** Swish.
+
 # Setup
 
 There is a postinstall script which will set up the repo ready to work correctly.

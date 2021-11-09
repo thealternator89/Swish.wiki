@@ -82,7 +82,33 @@ module.exports=[{
     group: 'Storage',
     usableFrom: ['clip', 'gui'],
     process: async (_args) => {
-        return contents;
+        return contents ?? '';
     }
-}]
+}];
 ```
+
+## Hide multiple builtin plugins
+
+One feature of Swish is that you can override a builtin plugin if you don't like how it works. Another feature is that you can hide plugins; This is useful for other purposes, but it can be used to hide plugins you don't use, freeing up UI real estate.
+
+In this recipe, we're going to hide a bunch of builtin plugins all at once.
+
+```js
+const pluginsToHide = [
+    'base64-decode-json',
+    'base64-decode',
+    'base64-encode',
+    'decode-jet',
+    'reverse-lines',
+    'reverse-string',
+    'rot13-cypher'
+];
+
+module.exports = pluginsToHide.map((plugin) => ({
+    id: plugin,
+    swishVersion: '1.0.0',
+    hidden: true
+}));
+```
+
+The above plugin module holds an array of plugin ids which we want to hide, we then use the `Array.map` function to build a minimum object for each plugin.

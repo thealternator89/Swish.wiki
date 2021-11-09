@@ -1,6 +1,6 @@
 It's incredibly easy to extend the functionality of Swish with your own custom plugins.
 
-Swish will automatically pick up any plugins in a directory you specify - see the Configuration Page for information about specifying a directory you will store your plugins in.
+Swish will automatically pick up any plugins in a directory you specify - see the [[Configuration]] page for information about specifying a directory you will store your plugins in.
 
 # Building a Swish Plugin
 

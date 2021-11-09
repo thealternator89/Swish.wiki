@@ -114,3 +114,55 @@ This value may be an integer or floating-point, but **must** be in the range `0 
 #### Status Update
 
 If your plugin does its work in multiple phases, and you would like to keep the user informed of the stage it's at, use the `statusUpdate` function and pass any string to be displayed to the user.
+
+# Helpful Information
+
+## A note on Line Endings
+
+When data is passed to your plugin, Swish will convert any line endings to `LF` (`\n`).
+Swish will automatically convert the line endings in the result to match the input. The line endings used by your plugin will not be preserved.
+
+## NPM Packages
+
+Your plugin doesn't have to do everything on its own. You can use external NPM packages - install any packages you need in your plugins directory, and they can be used with your plugin.
+
+## Preventing a JS file being loaded as a plugin
+
+If you prefix the filename of a JS file in the plugins directory with an underscore, Swish will ignore it.
+This is useful for having common code in, for example, a `_util.js` file.
+
+## Building on top of other plugins
+
+One cool feature of Swish is that you don't have to keep reinventing the wheel when you want to 
+
+The arguments passed to your plugin includes a `runPlugin` function. If you call this, Swish will run the specified plugin with the data provided and returns a promise which will resolve to the result.
+
+Example usage:
+
+```js
+const result = await args.runPlugin('noop', args.textContent);
+```
+
+### A note about plugin selection
+
+By default, if there is both an inbuilt and a user plugin with the ID specified in the `runPlugin` function call, Swish will use the **inbuilt** plugin - :warning: Note that this is the opposite of the standard behaviour of Swish. 
+
+This is for a couple of reasons:
+1. If you bring in an external plugin, it will still work as expected even if you've overridden the behaviour of an inbuilt plugin it depends on
+2. You can write a plugin to override an inbuilt plugin, and build on top of whatever the existing plugin does, by pre- or post-processing the data.
+
+If you want to explicitly use your own version of a plugin rather than the inbuilt one, you can pass an optional 3rd argument to the `runPlugin` function, e.g.:
+
+```js
+return args.runPlugin('noop', args.textContent, 'user');
+```
+
+# Limitations
+
+## Performance Considerations
+
+Swish currently loads all plugins synchronously on launch. If your plugin does a lot of work outside of the `process` function, you can easily increase the amount of time it takes for Swish to launch.
+
+## Malicious Plugins
+
+Because of how JavaScript and CommonJS modules work within Node, plugins aren't sandboxed, and can be doing things even when you don't explicitly run them. If you have a JS file in your plugins directory it could be doing anything at any time that Swish is running. If you want to bring a plugin in, make sure you understand what it is doing.

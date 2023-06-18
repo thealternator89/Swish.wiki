@@ -87,15 +87,48 @@ interface PluginArgument {
 
 ## Forms
 
-If
+Sometimes plain text is a bit to vague for your plugin, or you may want to provide options for how to handle certain things. Forms are here for this.
+
+### Getting the data from your form:
+
+If you have some form fields (note that the rest of the config has been stripped out):
+
+```js
+{
+    //...
+    fields: [
+        {
+            key: 'fieldA',
+            type: 'text',
+            label: 'First field',
+        },
+        {
+            key: 'fieldB',
+            type: 'text',
+            label: 'Second field',
+        }
+    ]
+    //...
+}
+```
+
+The `args` passed to your plugin will be:
+
+```js
+{
+    //...
+    formContent: {
+        fieldA: '', // The content of 'First field'
+        fieldB: ''  // The content of 'Second field'
+    }
+    //...
+}
+```
 
 ## Returning a result
 
 Your plugin must return a promise which resolves to either a string or object.
-
-In most situations, your promise will only need to resolve to a string, only if you want to provide a message to the user should your promise resolve with an object.
-
-If you want to provide a message to the user, your object result must be the following shape.
+If you return a string, the result is considered as plain text output.
 
 ```typescript
 interface PluginResult {

@@ -14,10 +14,24 @@ interface PluginDefinition {
   author: string;
   tags?: string[];
   icon?: string;
-  swishVersion: string;
+  swishVersion?: string;
   hidden?: boolean;
-  group?: string;
-  usableFrom?: string[];
+  input?: {
+    type?: 'text' | 'form',
+    fields?: [
+        {
+            key: string,
+            label: string,
+            type: 'text' | 'number' | 'select' | 'checkbox' | 'label' | 'date',
+            heading?: boolean,
+            opts?: string[],
+            default?: string | number | boolean
+        }
+    ],
+    includeEditor?: boolean,
+    editorPosition?: 'top' | 'bottom'
+    syntax?: string
+  },
   process: (args: PluginArgument) => Promise<string>;
 }
 ```
@@ -30,13 +44,22 @@ Properties:
 - **`tags`**: Words to help filtering your plugin. See below for ideas for what you can put here.
 - **`icon`**: The icon to use in Swish beside your plugin.  
    Swish contains [Material Design Icons](https://material.io/resources/icons/?style=baseline). Select an icon and use the name of it here.
-- **`swishVersion`**: The version of Swish-Base which your plugin targets.  
+- **`swishVersion`**: _(optional)_ The version of Swish-Base which your plugin targets.  
   Swish will only load plugins which target the current major version, and the current or a previous minor version.
 - **`hidden`**: _(optional, defaults to `false`)_ Whether this plugin should be hidden.
   This is useful for hiding inbuilt plugins by defining a plugin which has the same ID but is marked as hidden.
-  _This is in the process of being replaced with `usableFrom` and may be removed in future._
-- **`group`**: _(optional)_ The group to display the plugin in - currently only used by **Swish-Clip**.
-- **`usableFrom`**: _(optional)_ Which Swish apps which should be able to see and use this plugin. This allows more granular hiding, so plugins which don't make sense from certain applications don't clog things up. This is an array which can contain any subset of `['clip', 'core', 'gui']`. If you don't provide this, your plugin will be available from all Swish apps.
+- **`input`**: _(optional)_ Configuration for the input of the plugin
+  - **`type`**: _(optional)_ The type of input - defaults to `text`
+  - **`syntax`**: _(optional)_ The syntax of the input text. Only used if the `type` is `text` or `includeEditor` is `true`. Defaults to plain text.
+  - **`includeEditor`**: _(optional)_ Whether to also include the editor along with your form (only considered if the type is `form`)
+  - **`editorPosition`**: _(optional)_ The position of the editor in relation to the form (`top` or `bottom`). Defaults to `bottom` if not specified.
+  - **`fields`**: _(optional)_ Form fields to display. Required if the type is `form`.
+    - **`key`**: The unique key for the field. This is used as the key for the value when passed to your plugin.
+    - **`label`**: The label for the field
+    - **`type`**: The type of field to use. Options are `label` (a label without any input), `text`, `number`, `checkbox`, `select` and `date`
+    - **`heading`**: _(optional)_ If the field `type` is `label`, this determines whether the label is a heading or not (only for display)
+    - **`opts`**: _(optional)_ The options which are available for the `select` type field
+    - **`default`**: _(optional)_ The default value to show on the field
 - **`process`**: The function which is invoked to process data. See below for how this works.
 
 ## `process` Function
@@ -48,8 +71,7 @@ You will be passed data matching the following shape:
 ```typescript
 interface PluginArgument {
   textContent: string;
-  statusUpdate(text: string): void;
-  progressUpdate(percent: number): void;
+  formContent: Record<string, any>;
   runPlugin(
     pluginId: string,
     data: PluginArgument | string,
@@ -59,12 +81,13 @@ interface PluginArgument {
 ```
 
 - **`textContent`**: The text content to process
-- **`statusUpdate`**: A callback to update the UI with the current status - used for long-running plugins.  
-  This can be any text, but should be short to ensure it fits on any UI.
-- **`progressUpdate`**: A callback to update the UI with the progress - used for long-running plugins.  
-  This takes a whole-number percentage as an argument in the range `0` - `100`.
+- **`formContent`**: The content of the form
 - **`runPlugin`**: Pass some data to another plugin to run.
   This helps simplify your plugin by offloading some work to another plugin rather than reimplementing it.
+
+## Forms
+
+If
 
 ## Returning a result
 
@@ -77,17 +100,27 @@ If you want to provide a message to the user, your object result must be the fol
 ```typescript
 interface PluginResult {
   text?: string;
+  html?: string;
+  markdown?: string;
+  render?: 'text' | 'html' | 'markdown' | 'message';
+  syntax?: string;
   message?: {
     text: string;
     status: 'info' | 'warn' | 'error' | 'success';
   };
+  data?: Record<string, any>;
 }
 ```
 
-- **`text`**: The resulting text for the plugin execution
+- **`text`**, **`html`** and **`markdown`**: The resulting text for the plugin execution
+- **`render`**: Which output format which should be rendered by default (note that all provided text outputs will be available to view).  
+  You can also pass `message` to render the message _as_ the output rather than separately. This will replace all other output (`text`, `html` and `markdown`)
+- **`syntax`**: The syntax to render the `text` output as
 - **`message`**:
   - **`text`**: Text of the message to display to the user
   - **`status`**: The status of the message - used to colour the message.
+- **`data`**: Structured data which can be used by another plugin.  
+  **NOTE: `data` must be serializable. You cannot pass functions, promises or objects containing circular references.**
 
 Note that no part of the object is _required_, but you should at least return either `text` or the `message`.  
 This is useful to allow you to build a plugin which provides feedback on the input without modifying the text.
@@ -100,16 +133,12 @@ If your plugin experiences any issues which cannot be resolved, you should rejec
 
 ### Progress/Status updates to the user
 
-If your plugin takes time to process the user input, you should keep the user informed of the status or progress using the `progressUpdate` and `statusUpdate` functions passed to your plugin's process function.
-
-These functions may be used together to provide a richer experience to the user.
-
-**Note: Status Updates are currntly not supported in Swish-Clip**
+Swish provides two functions in the global namespace to allow you to keep the user informed of what is going on if your plugin takes time to work.
 
 #### Progress Update
 
 To display a simple progress bar to the user, call `progressUpdate` passing a percentage value to be displayed.
-This value may be an integer or floating-point, but **must** be in the range `0 < X < 100` (where "X" is the value passed). If the passed value is less than 0 or greater than 100, it will be coerced into this range.
+This value may be an integer or floating-point, but **must** be in the range `0 < X < 100` (where "X" is the value passed). If the passed value is outside the range, it will be coerced into this range.
 
 #### Status Update
 

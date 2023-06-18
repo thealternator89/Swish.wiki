@@ -125,6 +125,15 @@ The `args` passed to your plugin will be:
 }
 ```
 
+#### Field types
+
+* **`label`**: A label. This won't be included in your `formContent`.
+* **`text`**: Text field
+* **`number`**: Number field. If the user doesn't provide a value, you will receive `NaN`
+* **`date`**: A date. You will receive ISO 8601 date (YYYY-MM-DD)
+* **`checkbox`**: A checkbox.
+* **`select`**: A dropdown selection. Provide `opts` for the options. You will receive the full text of the selected dropdown item
+
 ## Returning a result
 
 Your plugin must return a promise which resolves to either a string or object.
